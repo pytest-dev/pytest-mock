@@ -482,8 +482,8 @@ class TestResetAll:
 
         if target == "classmethod":
             spy = mocker.spy(Foo, "class_bar")
-            call: Callable[[], int] = lambda: Foo.class_bar(2)
-            expected = 6
+            call: Callable[[], object] = lambda: Foo.class_bar(2)
+            expected: object = 6
         elif target == "staticmethod":
             spy = mocker.spy(Foo, "static_bar")
             call = lambda: Foo.static_bar(2)

@@ -1541,6 +1541,54 @@ class TestIntrospection:
 class TestConfiguration:
     """Ini options and command-line flags that change pytest-mock's behavior."""
 
+    def test_mock_warnings_enabled(self, testdir: Any) -> None:
+        testdir.makeini("[pytest]\nmock_warnings = yes\n")
+        testdir.makepyfile(subject="def publish(): pass")
+        testdir.makepyfile(
+            """
+            import pytest
+            import subject
+            from pytest_mock import PytestMockWarning
+
+            pytestmark = pytest.mark.filterwarnings("error::pytest_mock.PytestMockWarning")
+
+            def test_unspecced_patch(mocker):
+                with pytest.warns(PytestMockWarning, match="without a spec") as record:
+                    published = mocker.patch("subject.publish", autospec=False)
+                assert record[0].filename == __file__
+                assert subject.publish is published
+
+            def test_rejected_patch_is_undone(mocker):
+                publish = subject.publish
+                with pytest.raises(PytestMockWarning, match="without a spec"):
+                    mocker.patch("subject.publish")
+                assert subject.publish is publish
+
+            @pytest.mark.parametrize("kwargs", [
+                {"spec": True}, {"spec_set": True}, {"autospec": True},
+                {"new": lambda: None}, {"new_callable": lambda: (lambda: None)},
+            ])
+            def test_explicit_spec_or_replacement(mocker, kwargs):
+                assert mocker.patch("subject.publish", **kwargs) is subject.publish
+            """
+        )
+        result = testdir.runpytest_subprocess()
+        result.assert_outcomes(passed=7)
+
+    def test_mock_warnings_disabled_by_default(self, testdir: Any) -> None:
+        testdir.makepyfile(subject="def publish(): pass")
+        testdir.makepyfile(
+            """
+            import pytest
+
+            @pytest.mark.filterwarnings("error::pytest_mock.PytestMockWarning")
+            def test_unspecced_patch(mocker):
+                mocker.patch("subject.publish")
+            """
+        )
+        result = testdir.runpytest_subprocess()
+        result.assert_outcomes(passed=1)
+
     def test_monkeypatch_ini(self, testdir: Any, mocker: MockerFixture) -> None:
         # Make sure the following function actually tests something
         stub = mocker.stub()

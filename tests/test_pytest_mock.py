@@ -487,9 +487,8 @@ class TestResetAll:
     ) -> None:
         mocked = mocker.patch("os.getcwd")
         mocker.resetall(side_effect=True)
-        with pytest.warns(PytestMockWarning):
-            with mocked:
-                pass
+        with pytest.warns(PytestMockWarning), mocked:
+            pass
 
     def test_patch_dict(self, mocker: MockerFixture) -> None:
         """

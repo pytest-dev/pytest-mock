@@ -99,6 +99,18 @@ class MockCache:
         return iter(self.cache)
 
 
+def _install_context_manager_warning(mocked: Any) -> None:
+    if hasattr(mocked, "reset_mock") and hasattr(mocked, "__enter__"):
+        mocked.__enter__.side_effect = lambda: warnings.warn(
+            "Mocks returned by pytest-mock do not need to be used as context managers. "
+            "The mocker fixture automatically undoes mocking at the end of a test. "
+            "This warning can be ignored if it was triggered by mocking a context manager. "
+            "https://pytest-mock.readthedocs.io/en/latest/usage.html#usage-as-context-manager",
+            PytestMockWarning,
+            stacklevel=5,
+        )
+
+
 def _reset_spy(spy_obj: SpyType) -> None:
     """Set the attributes recording a spy's calls to their initial values."""
     spy_obj.spy_return = None
@@ -168,6 +180,9 @@ class MockerFixture:
             # it means going back to that, not to ``None``.
             if side_effect and mock_item.spy_side_effect is not None:
                 mock_item.mock.side_effect = mock_item.spy_side_effect
+            if side_effect and mock_item.warn_on_mock_enter:
+                for mock in reset_mocks:
+                    _install_context_manager_warning(mock)
 
     def _reset_mock(self, mock: Any, *, return_value: bool, side_effect: bool) -> None:
         # See issue #237.

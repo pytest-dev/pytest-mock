@@ -59,6 +59,8 @@ class MockCacheItem:
     # The objects ``resetall`` resets instead of ``mock``, for patches such as
     # ``patch.multiple`` whose ``mock`` is a dict of the patched values.
     reset_mocks: tuple[Any, ...] | None = None
+    # Whether ``_start_patch`` installed the context-manager usage warning.
+    warn_on_mock_enter: bool = False
 
 
 @dataclass
@@ -322,19 +324,11 @@ class MockerFixture:
             """
             p = mock_func(*args, **kwargs)
             mocked: MockType = p.start()
-            self.__mock_cache.add(mock=mocked, patch=p)
-            if hasattr(mocked, "reset_mock"):  # noqa:SIM102
-                # check if `mocked` is actually a mock object, as depending on autospec or target
-                # parameters `mocked` can be anything
-                if hasattr(mocked, "__enter__") and warn_on_mock_enter:
-                    mocked.__enter__.side_effect = lambda: warnings.warn(
-                        "Mocks returned by pytest-mock do not need to be used as context managers. "
-                        "The mocker fixture automatically undoes mocking at the end of a test. "
-                        "This warning can be ignored if it was triggered by mocking a context manager. "
-                        "https://pytest-mock.readthedocs.io/en/latest/usage.html#usage-as-context-manager",
-                        PytestMockWarning,
-                        stacklevel=5,
-                    )
+            self.__mock_cache.add(
+                mock=mocked, patch=p, warn_on_mock_enter=warn_on_mock_enter
+            )
+            if warn_on_mock_enter:
+                _install_context_manager_warning(mocked)
             return mocked
 
         def object(

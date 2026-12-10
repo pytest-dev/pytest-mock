@@ -1628,6 +1628,14 @@ class TestConfiguration:
         result = testdir.runpytest_subprocess()
         assert result.ret == 0
 
+    def test_mock_module_follows_each_config(self, testdir: Any) -> None:
+        import unittest.mock
+
+        standalone = pytest.importorskip("mock")
+        for option, expected in (("false", unittest.mock), ("true", standalone)):
+            config = testdir.parseconfig("-o", f"mock_use_standalone_module={option}")
+            assert MockerFixture(config).MagicMock is expected.MagicMock
+
 
 class TestStop:
     """``mocker.stop`` and ``mocker.stopall``."""

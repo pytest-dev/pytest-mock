@@ -1,6 +1,11 @@
 Releases
 ========
 
+UNRELEASED
+----------
+
+* `#669 <https://github.com/pytest-dev/pytest-mock/pull/669>`_: Fixed repeated calls to ``pytest.main()`` using the first session's mock backend when a later session changes ``mock_use_standalone_module``.
+
 3.17.0
 ------
 

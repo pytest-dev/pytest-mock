@@ -1,27 +1,17 @@
-_mock_module = None
-
-
 def get_mock_module(config):
     """
     Import and return the actual "mock" module. By default this is
     "unittest.mock", but the user can force to always use "mock" using
     the mock_use_standalone_module ini option.
     """
-    global _mock_module
-    if _mock_module is None:
-        use_standalone_module = parse_ini_boolean(
-            config.getini("mock_use_standalone_module")
-        )
-        if use_standalone_module:
-            import mock  # noqa
+    if parse_ini_boolean(config.getini("mock_use_standalone_module")):
+        import mock  # noqa: UP026
 
-            _mock_module = mock
-        else:
-            import unittest.mock
+        return mock
 
-            _mock_module = unittest.mock
+    import unittest.mock
 
-    return _mock_module
+    return unittest.mock
 
 
 def parse_ini_boolean(value: bool | str) -> bool:

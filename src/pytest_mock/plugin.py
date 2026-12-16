@@ -54,6 +54,8 @@ class MockCacheItem:
     patch: Any | None = None
     # Whether ``mock`` was created by ``mocker.spy``.
     is_spy: bool = False
+    # Whether the context-manager warning should be restored by ``resetall``.
+    warn_on_mock_enter: bool = False
     # The ``side_effect`` a spy uses to call the spied code, restored by ``resetall``.
     spy_side_effect: Callable[..., Any] | None = None
     # The objects ``resetall`` resets instead of ``mock``, for patches such as
@@ -105,6 +107,17 @@ def _reset_spy(spy_obj: SpyType) -> None:
     spy_obj.spy_return_iter = None
     spy_obj.spy_return_list = []
     spy_obj.spy_exception = None
+
+
+def _warn_on_mock_enter(mocked: Any) -> None:
+    mocked.__enter__.side_effect = lambda: warnings.warn(
+        "Mocks returned by pytest-mock do not need to be used as context managers. "
+        "The mocker fixture automatically undoes mocking at the end of a test. "
+        "This warning can be ignored if it was triggered by mocking a context manager. "
+        "https://pytest-mock.readthedocs.io/en/latest/usage.html#usage-as-context-manager",
+        PytestMockWarning,
+        stacklevel=5,
+    )
 
 
 class MockerFixture:
@@ -168,6 +181,8 @@ class MockerFixture:
             # it means going back to that, not to ``None``.
             if side_effect and mock_item.spy_side_effect is not None:
                 mock_item.mock.side_effect = mock_item.spy_side_effect
+            if side_effect and mock_item.warn_on_mock_enter:
+                _warn_on_mock_enter(mock_item.mock)
 
     def _reset_mock(self, mock: Any, *, return_value: bool, side_effect: bool) -> None:
         # See issue #237.
@@ -307,19 +322,18 @@ class MockerFixture:
             """
             p = mock_func(*args, **kwargs)
             mocked: MockType = p.start()
-            self.__mock_cache.add(mock=mocked, patch=p)
+            should_warn_on_mock_enter = False
             if hasattr(mocked, "reset_mock"):  # noqa:SIM102
                 # check if `mocked` is actually a mock object, as depending on autospec or target
                 # parameters `mocked` can be anything
                 if hasattr(mocked, "__enter__") and warn_on_mock_enter:
-                    mocked.__enter__.side_effect = lambda: warnings.warn(
-                        "Mocks returned by pytest-mock do not need to be used as context managers. "
-                        "The mocker fixture automatically undoes mocking at the end of a test. "
-                        "This warning can be ignored if it was triggered by mocking a context manager. "
-                        "https://pytest-mock.readthedocs.io/en/latest/usage.html#usage-as-context-manager",
-                        PytestMockWarning,
-                        stacklevel=5,
-                    )
+                    _warn_on_mock_enter(mocked)
+                    should_warn_on_mock_enter = True
+            self.__mock_cache.add(
+                mock=mocked,
+                patch=p,
+                warn_on_mock_enter=should_warn_on_mock_enter,
+            )
             return mocked
 
         def object(

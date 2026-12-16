@@ -1818,6 +1818,15 @@ class TestContextManagerWarnings:
 
         assert warn_record[0].filename == __file__
 
+    def test_resetall_preserves_warning(self, mocker: MockerFixture) -> None:
+        mocked = mocker.patch("os.getcwd")
+
+        mocker.resetall(side_effect=True)
+
+        with pytest.warns(PytestMockWarning):
+            with mocked:
+                pass
+
     def test_patching_a_context_manager(self, mocker: MockerFixture) -> None:
         """Our message about misusing mocker as a context manager should not affect mocking
         context managers (see #192)"""

@@ -1823,9 +1823,8 @@ class TestContextManagerWarnings:
 
         mocker.resetall(side_effect=True)
 
-        with pytest.warns(PytestMockWarning):
-            with mocked:
-                pass
+        with pytest.warns(PytestMockWarning), mocked:
+            pass
 
     def test_patching_a_context_manager(self, mocker: MockerFixture) -> None:
         """Our message about misusing mocker as a context manager should not affect mocking

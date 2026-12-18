@@ -81,6 +81,10 @@ class AutospecTarget:
         return "not mocked"
 
 
+def autospec_target_function(arg: int) -> int:
+    return arg
+
+
 @contextmanager
 def assert_traceback() -> Generator[None, None, None]:
     """
@@ -336,6 +340,21 @@ class TestResetAll:
 
         assert mocked_object.run.return_value != "mocked"
         assert mocked_object.run.side_effect is None
+
+    @pytest.mark.parametrize("target", ["function", "method"])
+    def test_autospec_function(self, mocker: MockerFixture, target: str) -> None:
+        """``resetall`` must honour its arguments for autospecced functions too."""
+        if target == "function":
+            mocked = mocker.patch(f"{__name__}.autospec_target_function", autospec=True)
+        else:
+            mocked = mocker.patch.object(AutospecTarget, "run", autospec=True)
+        mocked.return_value = "mocked"
+        mocked.side_effect = ValueError
+
+        mocker.resetall(return_value=True, side_effect=True)
+
+        assert mocked.return_value != "mocked"
+        assert mocked.side_effect is None
 
     @pytest.mark.parametrize("return_value", [False, True])
     @pytest.mark.parametrize("side_effect", [False, True])

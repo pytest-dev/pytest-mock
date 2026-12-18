@@ -482,6 +482,30 @@ class TestResetAll:
             assert getattr(mocked, name) is attribute
         mocked.spy_return.method.assert_not_called()
 
+    def test_context_manager_warning_after_resetall(
+        self, mocker: MockerFixture
+    ) -> None:
+        mocked = mocker.patch("os.getcwd")
+        mocker.resetall(side_effect=True)
+        with pytest.warns(PytestMockWarning), mocked:
+            pass
+
+    def test_context_manager_patch_no_warning_after_resetall(
+        self, mocker: MockerFixture
+    ) -> None:
+        class A:
+            def do_it(self) -> bool:
+                return False
+
+        a = A()
+        with warnings.catch_warnings(record=True) as warn_record:
+            mocked = mocker.patch.context_manager(a, "do_it", return_value=True)
+            mocker.resetall(side_effect=True)
+            with mocked:
+                assert a.do_it() is True
+
+        assert len(warn_record) == 0
+
     def test_patch_dict(self, mocker: MockerFixture) -> None:
         """
         We can call resetall after patching a dict.

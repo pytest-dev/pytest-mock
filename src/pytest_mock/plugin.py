@@ -15,6 +15,7 @@ from typing import Any
 from typing import TypeVar
 from typing import cast
 from typing import overload
+from warnings import warn as _warn
 
 import pytest
 
@@ -525,7 +526,8 @@ class MockerFixture:
                 )
             ):
                 try:
-                    warnings.warn(
+                    # The patch itself may have replaced warnings.warn.
+                    _warn(
                         "mocker.patch created a mock without a spec. "
                         "Pass spec, spec_set, or autospec to restrict available attributes.",
                         PytestMockWarning,

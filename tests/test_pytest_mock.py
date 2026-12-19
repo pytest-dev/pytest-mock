@@ -1546,6 +1546,7 @@ class TestConfiguration:
         testdir.makepyfile(subject="def publish(): pass")
         testdir.makepyfile(
             """
+            import warnings
             import pytest
             import subject
             from pytest_mock import PytestMockWarning
@@ -1557,6 +1558,17 @@ class TestConfiguration:
                     published = mocker.patch("subject.publish", autospec=False)
                 assert record[0].filename == __file__
                 assert subject.publish is published
+
+            def test_patching_warn_does_not_call_the_mock(mocker):
+                with pytest.warns(PytestMockWarning, match="without a spec"):
+                    warn = mocker.patch("warnings.warn")
+                warn.assert_not_called()
+
+            def test_rejected_warn_patch_is_undone(mocker):
+                warn = warnings.warn
+                with pytest.raises(PytestMockWarning, match="without a spec"):
+                    mocker.patch("warnings.warn")
+                assert warnings.warn is warn
 
             def test_rejected_patch_is_undone(mocker):
                 publish = subject.publish
@@ -1573,7 +1585,7 @@ class TestConfiguration:
             """
         )
         result = testdir.runpytest_subprocess()
-        result.assert_outcomes(passed=7)
+        result.assert_outcomes(passed=9)
 
     def test_mock_warnings_disabled_by_default(self, testdir: Any) -> None:
         testdir.makepyfile(subject="def publish(): pass")

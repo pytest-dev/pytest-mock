@@ -1,3 +1,4 @@
+import asyncio
 import os
 import platform
 import re
@@ -721,6 +722,32 @@ class TestSpy:
         assert spy.spy_return == 45
         assert spy.spy_return_list == [45]
         assert spy.await_count == 1
+
+    @pytest.mark.asyncio
+    async def test_spy_records_cancellation(self, mocker: MockerFixture) -> None:
+        """CancelledError inherits from BaseException, outside except Exception."""
+
+        class Foo:
+            async def bar(self, future: asyncio.Future[int]) -> int:
+                return await future
+
+        foo = Foo()
+        spy = mocker.spy(foo, "bar")
+        loop = asyncio.get_running_loop()
+        done: asyncio.Future[int] = loop.create_future()
+        done.set_result(42)
+        cancelled: asyncio.Future[int] = loop.create_future()
+        cancelled.cancel()
+
+        assert await foo.bar(done) == 42
+        with pytest.raises(asyncio.CancelledError) as exc_info:
+            await foo.bar(cancelled)
+        assert spy.spy_exception is exc_info.value
+        assert spy.spy_return is None
+        assert spy.spy_return_list == [42]
+
+        assert await foo.bar(done) == 42
+        assert spy.spy_exception is None
 
     def test_callable_like(
         self, testdir: Any, mocker: MockerFixture, request: pytest.FixtureRequest

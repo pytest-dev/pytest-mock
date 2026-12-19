@@ -1,6 +1,11 @@
 Releases
 ========
 
+UNRELEASED
+----------
+
+* `#667 <https://github.com/pytest-dev/pytest-mock/pull/667>`_: Added the optional ``mock_warnings`` setting to warn when ``mocker.patch`` creates a mock without a spec.
+
 3.17.0
 ------
 

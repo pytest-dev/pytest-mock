@@ -116,7 +116,11 @@ class MockerFixture:
     def __init__(self, config: Any) -> None:
         self._mock_cache: MockCache = MockCache()
         self.mock_module = mock_module = get_mock_module(config)
-        self.patch = self._Patcher(self._mock_cache, mock_module)  # type: MockerFixture._Patcher
+        self.patch = self._Patcher(
+            self._mock_cache,
+            mock_module,
+            warn_on_missing_spec=config.getini("mock_warnings"),
+        )  # type: MockerFixture._Patcher
         # aliases for convenience
         self.Mock = mock_module.Mock
         self.MagicMock = mock_module.MagicMock
@@ -294,8 +298,9 @@ class MockerFixture:
 
         DEFAULT = object()
 
-        def __init__(self, mock_cache, mock_module):
+        def __init__(self, mock_cache, mock_module, *, warn_on_missing_spec):
             self.__mock_cache = mock_cache
+            self.__warn_on_missing_spec: bool = warn_on_missing_spec
             self.mock_module = mock_module
 
         def _start_patch(
@@ -498,7 +503,7 @@ class MockerFixture:
             """API to mock.patch"""
             if new is self.DEFAULT:
                 new = self.mock_module.DEFAULT
-            return self._start_patch(
+            mocked = self._start_patch(
                 self.mock_module.patch,
                 True,
                 target,
@@ -510,6 +515,26 @@ class MockerFixture:
                 new_callable=new_callable,
                 **kwargs,
             )
+            if (
+                self.__warn_on_missing_spec
+                and new is self.mock_module.DEFAULT
+                and new_callable is None
+                and all(
+                    option is None or option is False
+                    for option in (spec, spec_set, autospec)
+                )
+            ):
+                try:
+                    warnings.warn(
+                        "mocker.patch created a mock without a spec. "
+                        "Pass spec, spec_set, or autospec to restrict available attributes.",
+                        PytestMockWarning,
+                        stacklevel=2,
+                    )
+                except PytestMockWarning:
+                    self.__mock_cache.remove(mocked)
+                    raise
+            return mocked
 
 
 def _mocker(pytestconfig: Any) -> Generator[MockerFixture, None, None]:
@@ -770,6 +795,12 @@ def pytest_addoption(parser: Any) -> None:
         "mock_use_standalone_module",
         'Use standalone "mock" (from PyPI) instead of builtin "unittest.mock" '
         "on Python 3",
+        default=False,
+    )
+    parser.addini(
+        "mock_warnings",
+        "Warn when mocker.patch creates a mock without a spec",
+        type="bool",
         default=False,
     )
 

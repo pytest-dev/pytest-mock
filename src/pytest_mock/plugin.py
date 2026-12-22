@@ -181,6 +181,13 @@ class MockerFixture:
             mock.reset_mock(return_value=return_value, side_effect=side_effect)
         else:
             mock.reset_mock()
+            # The closure takes no arguments, and the mock behind it reads
+            # ``return_value`` and ``side_effect`` from the function, so reset
+            # those here.
+            if return_value:
+                mock.return_value = self.mock_module.DEFAULT
+            if side_effect:
+                mock.side_effect = None
 
     def stopall(self) -> None:
         """

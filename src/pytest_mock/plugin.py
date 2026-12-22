@@ -2,6 +2,7 @@ import builtins
 import functools
 import inspect
 import itertools
+import pkgutil
 import unittest.mock
 import warnings
 from collections.abc import Callable
@@ -56,9 +57,6 @@ class MockCacheItem:
     is_spy: bool = False
     # The ``side_effect`` a spy uses to call the spied code, restored by ``resetall``.
     spy_side_effect: Callable[..., Any] | None = None
-    # The objects ``resetall`` resets instead of ``mock``, for patches such as
-    # ``patch.multiple`` whose ``mock`` is a dict of the patched values.
-    reset_mocks: tuple[Any, ...] | None = None
 
 
 @dataclass
@@ -153,13 +151,9 @@ class MockerFixture:
             calling the spied code.
         """
         for mock_item in self._mock_cache:
-            reset_mocks = mock_item.reset_mocks
-            if reset_mocks is None:
-                reset_mocks = (mock_item.mock,)
-            for mock in reset_mocks:
-                self._reset_mock(
-                    mock, return_value=return_value, side_effect=side_effect
-                )
+            self._reset_mock(
+                mock_item.mock, return_value=return_value, side_effect=side_effect
+            )
             # Spies are flagged when created: checking the spy attributes with
             # ``hasattr`` would also match any ``MagicMock``.
             if mock_item.is_spy:
@@ -392,27 +386,37 @@ class MockerFixture:
             **kwargs: Any,
         ) -> dict[str, MockType]:
             """API to mock.patch.multiple"""
-            mocked = self._start_patch(
-                self.mock_module.patch.multiple,
-                True,
-                target,
-                spec=spec,
-                create=create,
-                spec_set=spec_set,
-                autospec=autospec,
-                new_callable=new_callable,
-                **kwargs,
-            )
-            # The returned dict only holds the mocks created for ``DEFAULT``
-            # values, so the values passed explicitly are collected from the
-            # patchers.
-            mock_item = self.__mock_cache.find(mocked)
-            patchers = [mock_item.patch, *mock_item.patch.additional_patchers]
-            mock_item.reset_mocks = (
-                *mocked.values(),
-                *(p.new for p in patchers if p.new is not self.mock_module.DEFAULT),
-            )
-            return mocked
+            # Patch each attribute on its own so that every mock can be stopped
+            # and warned about like one from patch.object. As with
+            # patch.multiple, the returned dict only holds the mocks created for
+            # ``DEFAULT`` values.
+            if type(target) is str:
+                target = pkgutil.resolve_name(target)
+            mocks: dict[str, MockType] = {}
+            started: list[MockType] = []
+            try:
+                for attribute, new in kwargs.items():
+                    mocked = self._start_patch(
+                        self.mock_module.patch.object,
+                        True,
+                        target,
+                        attribute,
+                        new=new,
+                        spec=spec,
+                        create=create,
+                        spec_set=spec_set,
+                        autospec=autospec,
+                        new_callable=new_callable,
+                    )
+                    started.append(mocked)
+                    if new is self.mock_module.DEFAULT:
+                        mocks[attribute] = mocked
+            except BaseException:
+                # Undo the attributes patched before the failure.
+                for mocked in reversed(started):
+                    self.__mock_cache.remove(mocked)
+                raise
+            return mocks
 
         def dict(
             self,

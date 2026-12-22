@@ -1772,6 +1772,20 @@ class TestStop:
         mocker.stop(handle_get)
         assert Class1.get() == 1
 
+    def test_patch_multiple_stop_one(self, mocker: MockerFixture) -> None:
+        """Each mock from patch.multiple can be stopped on its own (#638)."""
+        original_rm, original_ls = UnixFS.rm, UnixFS.ls
+        mocks = mocker.patch.multiple(UnixFS, rm=mocker.DEFAULT, ls=mocker.DEFAULT)
+
+        mocker.stop(mocks["rm"])
+        assert UnixFS.rm == original_rm
+        assert UnixFS.ls is mocks["ls"]
+        with pytest.raises(ValueError, match="not registered"):
+            mocker.stop(mocks["rm"])
+
+        mocker.stop(mocks["ls"])
+        assert UnixFS.ls == original_ls
+
 
 class TestContextManagerWarnings:
     """Warnings when patches are misused as context managers."""
@@ -1817,6 +1831,13 @@ class TestContextManagerWarnings:
             pass
 
         assert warn_record[0].filename == __file__
+
+    def test_patch_multiple(self, mocker: MockerFixture) -> None:
+        """Every mock from patch.multiple warns like one from patch.object (#638)."""
+        mocks = mocker.patch.multiple(UnixFS, rm=mocker.DEFAULT, ls=mocker.DEFAULT)
+        for mock in mocks.values():
+            with pytest.warns(PytestMockWarning), mock:
+                pass
 
     def test_patching_a_context_manager(self, mocker: MockerFixture) -> None:
         """Our message about misusing mocker as a context manager should not affect mocking

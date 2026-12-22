@@ -119,7 +119,8 @@ As of version 3.10, spying can be also selectively stopped.
         assert spy.call_count == 1
 
 
-``mocker.stop()`` can also be used by ``mocker.patch`` calls.
+``mocker.stop()`` can also be used by ``mocker.patch`` calls, including the
+individual mocks returned by ``mocker.patch.multiple()``.
 
 
 Stub

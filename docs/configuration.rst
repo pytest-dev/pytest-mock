@@ -17,6 +17,21 @@ This will force the plugin to import ``mock`` instead of the ``unittest.mock`` m
 Python 3.4+.
 
 
+Warn when patching without a spec
+---------------------------------
+
+A mock without a spec can accept a misspelled assertion as an ordinary method
+call. To warn when ``mocker.patch("module.attribute")`` creates a mock without
+``spec``, ``spec_set``, or ``autospec``, enable this option in ``pytest.ini``:
+
+.. code-block:: ini
+
+    [pytest]
+    mock_warnings = yes
+
+The option is off by default. Explicit replacements passed as ``new`` or
+``new_callable`` are exempt from this warning.
+
 
 Improved reporting of mock call assertion errors
 ------------------------------------------------

@@ -1,6 +1,11 @@
 Releases
 ========
 
+UNRELEASED
+----------
+
+* `#676 <https://github.com/pytest-dev/pytest-mock/pull/676>`_: Fixed mock assertions raising ``TypeError`` for keyword arguments named ``__call_args_attr__`` or ``__wrapped_mock_method__``.
+
 3.17.0
 ------
 

@@ -1049,6 +1049,13 @@ class TestAssertWrappers:
         with assert_traceback():
             stub.assert_called_with("bar")
 
+    def test_wrapper_parameter_names_as_keywords(self, mocker: MockerFixture) -> None:
+        stub = mocker.stub()
+        stub(__wrapped_mock_method__=1, __call_args_attr__=2)
+        stub.assert_called_with(__wrapped_mock_method__=1, __call_args_attr__=2)
+        with pytest.raises(AssertionError):
+            stub.assert_called_with(__wrapped_mock_method__=1, __call_args_attr__=3)
+
     def test_called_once_with(self, mocker: MockerFixture) -> None:
         stub = mocker.stub()
         stub("foo")

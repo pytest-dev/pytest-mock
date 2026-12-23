@@ -562,6 +562,7 @@ def _bind_to_spec(
 def assert_wrapper(
     __wrapped_mock_method__: Callable[..., Any],
     __call_args_attr__: str | None,
+    /,
     *args: Any,
     **kwargs: Any,
 ) -> None:

@@ -207,6 +207,11 @@ class MockerFixture:
         :return: Spy object.
         """
         method = getattr(obj, name)
+        partial_method = None
+        if isinstance(obj, type) and inspect.isfunction(method):
+            descriptor = inspect.getattr_static(obj, name, None)
+            if isinstance(descriptor, functools.partialmethod):
+                partial_method = descriptor
 
         def reset_last_call():
             spy_obj.spy_return = None
@@ -239,12 +244,22 @@ class MockerFixture:
                 raise
             return record_return(r)
 
-        if inspect.iscoroutinefunction(method):
+        # On Python versions before 3.13, the function returned by an unbound
+        # partialmethod does not advertise whether its underlying method is async.
+        if inspect.iscoroutinefunction(
+            partial_method.func if partial_method is not None else method
+        ):
             wrapped = functools.update_wrapper(async_wrapper, method)
         else:
             wrapped = functools.update_wrapper(wrapper, method)
 
-        autospec = inspect.ismethod(method) or inspect.isfunction(method)
+        # Autospeccing the non-callable descriptor loses instance binding.  The
+        # wrapper is callable and has the resolved method's signature.
+        autospec = (
+            wrapped
+            if partial_method is not None
+            else inspect.ismethod(method) or inspect.isfunction(method)
+        )
 
         spy_obj = cast(
             SpyType,

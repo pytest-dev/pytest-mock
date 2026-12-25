@@ -27,6 +27,27 @@ The supported methods are:
 * `mocker.stop <https://docs.python.org/3/library/unittest.mock.html#patch-methods-start-and-stop>`_
 * ``mocker.resetall()``: calls `reset_mock() <https://docs.python.org/3/library/unittest.mock.html#unittest.mock.Mock.reset_mock>`_ in all mocked objects up to this point. See `Resetting mocks`_ below.
 
+Default patch arguments
+-----------------------
+
+Use ``mocker.defaults`` to set default keyword arguments for ``mocker.patch``,
+``mocker.patch.object`` and ``mocker.patch.context_manager``. Arguments passed
+to an individual call take precedence over these defaults.
+
+For example, override the fixture to enable autospeccing for all its patches:
+
+.. code-block:: python
+
+    import pytest
+
+
+    @pytest.fixture
+    def mocker(mocker):
+        mocker.defaults['autospec'] = True
+        return mocker
+
+The dictionary is empty by default and is independent for each fixture instance.
+
 Also, as a convenience, these names from the ``mock`` module are accessible directly from ``mocker``:
 
 * `Mock <https://docs.python.org/3/library/unittest.mock.html#unittest.mock.Mock>`_

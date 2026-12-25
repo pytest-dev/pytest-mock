@@ -9,6 +9,7 @@ from collections.abc import Iterable
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
+from typing import cast
 from unittest.mock import AsyncMock
 from unittest.mock import MagicMock
 from unittest.mock import call
@@ -190,6 +191,36 @@ class TestPatch:
         m = mocker.patch.object(Request, "request")
         Request.request(method="get", args={"type": "application/json"})
         m.assert_called_once_with(method="get", args={"type": "application/json"})
+
+    @staticmethod
+    def patch_run(method: str, mocker: MockerFixture, **kwargs: Any) -> MagicMock:
+        if method == "patch":
+            target = f"{AutospecTarget.__module__}.AutospecTarget.run"
+            return cast(MagicMock, mocker.patch(target, **kwargs))
+        if method == "object":
+            return mocker.patch.object(AutospecTarget, "run", **kwargs)
+        return mocker.patch.context_manager(AutospecTarget, "run", **kwargs)
+
+    @pytest.mark.parametrize("method", ["patch", "object", "context_manager"])
+    def test_defaults(self, method: str, mocker: MockerFixture) -> None:
+        assert mocker.defaults == {}
+        mocker.defaults.update(autospec=True, return_value="default")
+
+        mocked = self.patch_run(method, mocker)
+
+        assert mocked("file") == "default"
+        with pytest.raises(TypeError):
+            mocked("file", "extra")
+
+    @pytest.mark.parametrize("method", ["patch", "object", "context_manager"])
+    def test_defaults_explicit_arguments_take_precedence(
+        self, method: str, mocker: MockerFixture
+    ) -> None:
+        mocker.defaults.update(autospec=True, return_value="default")
+
+        mocked = self.patch_run(method, mocker, autospec=False, return_value="explicit")
+
+        assert mocked("file", "extra") == "explicit"
 
 
 class TestMockerAttributes:

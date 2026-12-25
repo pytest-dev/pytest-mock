@@ -116,7 +116,10 @@ class MockerFixture:
     def __init__(self, config: Any) -> None:
         self._mock_cache: MockCache = MockCache()
         self.mock_module = mock_module = get_mock_module(config)
-        self.patch = self._Patcher(self._mock_cache, mock_module)  # type: MockerFixture._Patcher
+        self.defaults: dict[str, Any] = {}
+        self.patch = self._Patcher(  # type: MockerFixture._Patcher
+            self._mock_cache, mock_module, self.defaults
+        )
         # aliases for convenience
         self.Mock = mock_module.Mock
         self.MagicMock = mock_module.MagicMock
@@ -292,11 +295,24 @@ class MockerFixture:
         etc. We need this indirection to keep the same API of the mock package.
         """
 
-        DEFAULT = object()
+        DEFAULT: Any = object()
 
-        def __init__(self, mock_cache, mock_module):
+        def __init__(
+            self, mock_cache: Any, mock_module: Any, defaults: dict[str, Any]
+        ) -> None:
             self.__mock_cache = mock_cache
             self.mock_module = mock_module
+            self.__defaults = defaults
+
+        def _merge_kwargs(
+            self, options: dict[str, Any], kwargs: dict[str, Any]
+        ) -> dict[str, Any]:
+            merged = self.__defaults.copy()
+            for name, value in options.items():
+                if value is not self.DEFAULT:
+                    merged[name] = value
+            merged.update(kwargs)
+            return merged
 
         def _start_patch(
             self, mock_func: Any, warn_on_mock_enter: bool, *args: Any, **kwargs: Any
@@ -327,28 +343,31 @@ class MockerFixture:
             target: object,
             attribute: str,
             new: object = DEFAULT,
-            spec: object | None = None,
-            create: bool = False,
-            spec_set: object | None = None,
-            autospec: object | None = None,
-            new_callable: object = None,
+            spec: object | None = DEFAULT,
+            create: bool = DEFAULT,
+            spec_set: object | None = DEFAULT,
+            autospec: object | None = DEFAULT,
+            new_callable: object = DEFAULT,
             **kwargs: Any,
         ) -> MockType:
             """API to mock.patch.object"""
-            if new is self.DEFAULT:
-                new = self.mock_module.DEFAULT
+            patch_kwargs = self._merge_kwargs(
+                {
+                    "new": new,
+                    "spec": spec,
+                    "create": create,
+                    "spec_set": spec_set,
+                    "autospec": autospec,
+                    "new_callable": new_callable,
+                },
+                kwargs,
+            )
             return self._start_patch(
                 self.mock_module.patch.object,
                 True,
                 target,
                 attribute,
-                new=new,
-                spec=spec,
-                create=create,
-                spec_set=spec_set,
-                autospec=autospec,
-                new_callable=new_callable,
-                **kwargs,
+                **patch_kwargs,
             )
 
         def context_manager(
@@ -356,29 +375,32 @@ class MockerFixture:
             target: builtins.object,
             attribute: str,
             new: builtins.object = DEFAULT,
-            spec: builtins.object | None = None,
-            create: bool = False,
-            spec_set: builtins.object | None = None,
-            autospec: builtins.object | None = None,
-            new_callable: builtins.object = None,
+            spec: builtins.object | None = DEFAULT,
+            create: bool = DEFAULT,
+            spec_set: builtins.object | None = DEFAULT,
+            autospec: builtins.object | None = DEFAULT,
+            new_callable: builtins.object = DEFAULT,
             **kwargs: Any,
         ) -> MockType:
             """This is equivalent to mock.patch.object except that the returned mock
             does not issue a warning when used as a context manager."""
-            if new is self.DEFAULT:
-                new = self.mock_module.DEFAULT
+            patch_kwargs = self._merge_kwargs(
+                {
+                    "new": new,
+                    "spec": spec,
+                    "create": create,
+                    "spec_set": spec_set,
+                    "autospec": autospec,
+                    "new_callable": new_callable,
+                },
+                kwargs,
+            )
             return self._start_patch(
                 self.mock_module.patch.object,
                 False,
                 target,
                 attribute,
-                new=new,
-                spec=spec,
-                create=create,
-                spec_set=spec_set,
-                autospec=autospec,
-                new_callable=new_callable,
-                **kwargs,
+                **patch_kwargs,
             )
 
         def multiple(
@@ -488,27 +510,30 @@ class MockerFixture:
             self,
             target: str,
             new: builtins.object = DEFAULT,
-            spec: builtins.object | None = None,
-            create: bool = False,
-            spec_set: builtins.object | None = None,
-            autospec: builtins.object | None = None,
-            new_callable: Callable[[], Any] | None = None,
+            spec: builtins.object | None = DEFAULT,
+            create: bool = DEFAULT,
+            spec_set: builtins.object | None = DEFAULT,
+            autospec: builtins.object | None = DEFAULT,
+            new_callable: Callable[[], Any] | None = DEFAULT,
             **kwargs: Any,
         ) -> Any:
             """API to mock.patch"""
-            if new is self.DEFAULT:
-                new = self.mock_module.DEFAULT
+            patch_kwargs = self._merge_kwargs(
+                {
+                    "new": new,
+                    "spec": spec,
+                    "create": create,
+                    "spec_set": spec_set,
+                    "autospec": autospec,
+                    "new_callable": new_callable,
+                },
+                kwargs,
+            )
             return self._start_patch(
                 self.mock_module.patch,
                 True,
                 target,
-                new=new,
-                spec=spec,
-                create=create,
-                spec_set=spec_set,
-                autospec=autospec,
-                new_callable=new_callable,
-                **kwargs,
+                **patch_kwargs,
             )
 
 

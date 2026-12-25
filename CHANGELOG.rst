@@ -1,6 +1,11 @@
 Releases
 ========
 
+UNRELEASED
+----------
+
+* `#678 <https://github.com/pytest-dev/pytest-mock/pull/678>`_: Added ``mocker.defaults`` to set default keyword arguments for ``mocker.patch``, ``mocker.patch.object`` and ``mocker.patch.context_manager``, with explicit arguments taking precedence.
+
 3.17.0
 ------
 

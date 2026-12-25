@@ -1,6 +1,11 @@
 Releases
 ========
 
+UNRELEASED
+----------
+
+* `#679 <https://github.com/pytest-dev/pytest-mock/pull/679>`_: Preserve the original mock assertion failure when comparing arguments for pytest introspection raises ``ValueError``, for example with NumPy arrays.
+
 3.17.0
 ------
 

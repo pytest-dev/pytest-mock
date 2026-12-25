@@ -1154,6 +1154,56 @@ class TestAssertWrappers:
         assert "pytest introspection follows:" not in result.stdout.str()
         assert "Args:" not in result.stdout.str()
 
+    @pytest.mark.parametrize("assert_mode", ["rewrite", "plain"])
+    def test_kwargs_comparison_error(self, testdir: Any, assert_mode: str) -> None:
+        """
+        A ``ValueError`` when comparing the keyword arguments for introspection
+        does not replace the mock's error, nor discard the positional diff.
+        """
+        testdir.makepyfile(
+            """
+            class Ambiguous:
+                def __eq__(self, other):
+                    raise ValueError("ambiguous")
+
+            def test_foo(mocker):
+                stub = mocker.stub()
+                stub(1, data=Ambiguous())
+                stub.assert_called_with(2, data=Ambiguous())
+            """
+        )
+        result = testdir.runpytest_subprocess(f"--assert={assert_mode}")
+        result.assert_outcomes(failed=1)
+        result.stdout.fnmatch_lines(["*AssertionError: expected call not found."])
+        assert "ValueError" not in result.stdout.str()
+        assert "Kwargs:" not in result.stdout.str()
+        if assert_mode == "rewrite":
+            result.stdout.fnmatch_lines(["*Args:", "*assert (1,) == (2,)*"])
+        else:
+            assert "pytest introspection follows:" not in result.stdout.str()
+
+    def test_args_comparison_error(self, mocker: MockerFixture) -> None:
+        """
+        Same for positional arguments, but a ``ValueError`` raised by the mock's
+        own comparison is propagated.
+        """
+
+        class Ambiguous:
+            def __eq__(self, other: object) -> bool:
+                raise ValueError("ambiguous")
+
+        def target(a: object) -> None:
+            pass
+
+        stub = mocker.create_autospec(target)
+        stub(Ambiguous())
+        # The extra argument does not match the signature, so the mock fails
+        # without comparing the arguments.
+        with pytest.raises(AssertionError, match="expected call not found"):
+            stub.assert_called_with(Ambiguous(), 2)
+        with pytest.raises(ValueError, match="ambiguous"):
+            stub.assert_called_with(Ambiguous())
+
 
 class TestAssertHasCalls:
     """``assert_has_calls``, including the shapes accepted as expected calls."""

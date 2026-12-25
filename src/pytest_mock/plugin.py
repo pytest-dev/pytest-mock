@@ -589,17 +589,23 @@ def assert_wrapper(
                     _bind_to_spec(__mock_self, tuple(call_args), (args[1:], kwargs))
                 )
                 introspection = ""
+                # Comparing some objects, such as numpy arrays, raises
+                # ValueError: skip that section, keeping the mock's own error.
                 try:
                     assert actual_args == expect_args
                 except AssertionError as e_args:
                     # Without assertion rewriting the message is empty.
                     if str(e_args):
                         introspection += "\nArgs:\n" + str(e_args)
+                except ValueError:
+                    pass
                 try:
                     assert actual_kwargs == expect_kwargs
                 except AssertionError as e_kwargs:
                     if str(e_kwargs):
                         introspection += "\nKwargs:\n" + str(e_kwargs)
+                except ValueError:
+                    pass
                 if introspection:
                     msg += "\n\npytest introspection follows:\n" + introspection
         e = AssertionError(msg)

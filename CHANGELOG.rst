@@ -1,6 +1,11 @@
 Releases
 ========
 
+UNRELEASED
+----------
+
+* `#677 <https://github.com/pytest-dev/pytest-mock/pull/677>`_: Fix spying on class attributes defined with ``functools.partialmethod``.
+
 3.17.0
 ------
 

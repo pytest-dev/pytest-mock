@@ -1,3 +1,4 @@
+import functools
 import os
 import platform
 import re
@@ -758,6 +759,52 @@ class TestSpy:
 
         spy.assert_called_once_with(10)
         assert result == 20
+
+    @pytest.mark.parametrize("on_class", [True, False])
+    def test_partialmethod(self, mocker: MockerFixture, on_class: bool) -> None:
+        class Foo:
+            def add(self, a, b):
+                return a + b
+
+            add_two = functools.partialmethod(add, 2)
+
+        foo = Foo()
+        spy = mocker.spy(Foo if on_class else foo, "add_two")
+
+        assert foo.add_two(b=3) == 5
+        args = (foo,) if on_class else ()
+        spy.assert_called_once_with(*args, b=3)
+        assert spy.spy_return == 5
+
+        if on_class:
+            assert Foo.add_two(foo, 4) == 6
+            with pytest.raises(TypeError, match="missing a required argument"):
+                foo.add_two()
+            assert spy.call_count == 2
+            assert spy.spy_return_list == [5, 6]
+
+        mocker.stop(spy)
+        assert foo.add_two(7) == 9
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("on_class", [True, False])
+    async def test_async_partialmethod(
+        self, mocker: MockerFixture, on_class: bool
+    ) -> None:
+        class Foo:
+            async def add(self, a, b):
+                return a + b
+
+            add_two = functools.partialmethod(add, 2)
+
+        foo = Foo()
+        spy = mocker.spy(Foo if on_class else foo, "add_two")
+
+        assert await foo.add_two(b=3) == 5
+        args = (foo,) if on_class else ()
+        spy.assert_called_once_with(*args, b=3)
+        spy.assert_awaited_once_with(*args, b=3)  # type:ignore[attr-defined]
+        assert spy.spy_return == 5
 
     @skip_pypy
     class TestOnClass:

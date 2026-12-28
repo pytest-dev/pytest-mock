@@ -895,6 +895,34 @@ class TestSpy:
 class TestSpyReturnIter:
     """``spy_return_iter``, enabled with ``duplicate_iterators=True``."""
 
+    def test_duplicate_is_lazy_and_advances_independently(
+        self, mocker: MockerFixture
+    ) -> None:
+        produced: list[int] = []
+
+        class Foo:
+            def bar(self) -> Iterator[int]:
+                for value in range(3):
+                    produced.append(value)
+                    yield value
+
+        foo = Foo()
+        spy = mocker.spy(foo, "bar", duplicate_iterators=True)
+        result = foo.bar()
+        duplicate = spy.spy_return_iter
+        assert duplicate is not None
+        assert produced == []
+
+        assert next(result) == 0
+        assert produced == [0]
+        assert next(duplicate) == 0
+        assert next(duplicate) == 1
+        assert produced == [0, 1]
+
+        assert list(result) == [1, 2]
+        assert list(duplicate) == [2]
+        assert produced == [0, 1, 2]
+
     @pytest.mark.parametrize("iterator", [(i for i in range(3)), iter([0, 1, 2])])
     def test_duplicates_iterator_when_enabled(
         self, mocker: MockerFixture, iterator: Iterator[int]

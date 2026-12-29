@@ -285,6 +285,27 @@ class TestResetAll:
         mocker.resetall()
         assert UnixFS.rm is None
 
+    def test_patch_multiple_mock_class(self, mocker: MockerFixture) -> None:
+        ls = mocker.Mock(spec=type)
+        mocker.patch.multiple(UnixFS, rm=mocker.MagicMock, ls=ls)
+        UnixFS.ls("directory")
+
+        mocker.resetall()
+
+        assert UnixFS.rm is mocker.MagicMock
+        ls.assert_not_called()
+
+    def test_patch_object_mock_class(self, mocker: MockerFixture) -> None:
+        class Replacement(MagicMock):
+            def __enter__(self) -> MagicMock:
+                return self
+
+        mocker.patch.object(UnixFS, "rm", new=Replacement)
+
+        assert not hasattr(Replacement.__enter__, "side_effect")
+        mocker.resetall()
+        assert UnixFS.rm is Replacement
+
     def test_patch_multiple_new_callable(self, mocker: MockerFixture) -> None:
         mocks = mocker.patch.multiple(
             UnixFS, new_callable=mocker.MagicMock, rm=mocker.DEFAULT

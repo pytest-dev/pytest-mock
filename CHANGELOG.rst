@@ -1,6 +1,11 @@
 Releases
 ========
 
+UNRELEASED
+----------
+
+* `#682 <https://github.com/pytest-dev/pytest-mock/pull/682>`_: Fixed a ``TypeError`` in ``mocker.resetall()`` when a patch replaces an attribute with a mock class such as ``mocker.MagicMock``.
+
 3.17.0
 ------
 

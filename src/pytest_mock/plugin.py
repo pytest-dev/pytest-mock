@@ -99,6 +99,12 @@ class MockCache:
         return iter(self.cache)
 
 
+def _is_mock_like(value: Any) -> bool:
+    # A mock class has an unbound reset_mock. Check the actual type because
+    # isinstance(value, type) is also true for Mock(spec=type).
+    return not issubclass(type(value), type) and hasattr(value, "reset_mock")
+
+
 def _reset_spy(spy_obj: SpyType) -> None:
     """Set the attributes recording a spy's calls to their initial values."""
     spy_obj.spy_return = None
@@ -171,7 +177,7 @@ class MockerFixture:
 
     def _reset_mock(self, mock: Any, *, return_value: bool, side_effect: bool) -> None:
         # See issue #237.
-        if not hasattr(mock, "reset_mock"):
+        if not _is_mock_like(mock):
             return
         # ``reset_mock`` is defined on ``NonCallableMock``, which is the base
         # of every mock class. Autospecced *functions* are plain functions
@@ -308,9 +314,7 @@ class MockerFixture:
             p = mock_func(*args, **kwargs)
             mocked: MockType = p.start()
             self.__mock_cache.add(mock=mocked, patch=p)
-            if hasattr(mocked, "reset_mock"):  # noqa:SIM102
-                # check if `mocked` is actually a mock object, as depending on autospec or target
-                # parameters `mocked` can be anything
+            if _is_mock_like(mocked):  # noqa:SIM102
                 if hasattr(mocked, "__enter__") and warn_on_mock_enter:
                     mocked.__enter__.side_effect = lambda: warnings.warn(
                         "Mocks returned by pytest-mock do not need to be used as context managers. "

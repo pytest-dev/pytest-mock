@@ -1520,6 +1520,7 @@ class TestIntrospection:
         """
         )
         result = testdir.runpytest("-s")
+        result.assert_outcomes(failed=1)
         expected_lines = [
             "*AssertionError: expected await not found.",
             "*Expected: mock('', bar=4)",
@@ -1536,6 +1537,8 @@ class TestIntrospection:
             "*Use -v to*",
         ]
         result.stdout.fnmatch_lines(expected_lines)
+        assert "During handling of the above exception" not in result.stdout.str()
+        assert "mock.py" not in result.stdout.str()
 
 
 class TestConfiguration:

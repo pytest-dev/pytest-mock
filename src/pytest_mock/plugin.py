@@ -264,10 +264,15 @@ class MockerFixture:
         :param name: the constructed stub's name as used in repr
         :return: Stub object.
         """
-        return cast(
-            unittest.mock.MagicMock,
-            self.mock_module.MagicMock(spec=lambda *args, **kwargs: None, name=name),
-        )
+
+        def callback(*args: Any, **kwargs: Any) -> None:
+            pass
+
+        stub = self.mock_module.MagicMock(spec=callback, name=name)
+        # inspect.iscoroutinefunction checks __code__.co_flags. A child mock
+        # makes the flag check truthy even for a synchronous callback.
+        stub.__code__ = callback.__code__
+        return cast(unittest.mock.MagicMock, stub)
 
     def async_stub(self, name: str | None = None) -> AsyncMockType:
         """

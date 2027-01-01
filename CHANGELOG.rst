@@ -1,6 +1,12 @@
 Releases
 ========
 
+UNRELEASED
+----------
+
+* `#684 <https://github.com/pytest-dev/pytest-mock/pull/684>`_: Fixed ``inspect.iscoroutinefunction`` incorrectly identifying a synchronous ``mocker.stub()`` as a coroutine function.
+
+
 3.17.0
 ------
 

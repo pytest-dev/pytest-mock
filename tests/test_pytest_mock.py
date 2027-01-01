@@ -1,3 +1,4 @@
+import inspect
 import os
 import platform
 import re
@@ -506,6 +507,10 @@ class TestResetAll:
 
 
 class TestMockerStub:
+    def test_stub_is_synchronous(self, mocker: MockerFixture) -> None:
+        assert not inspect.iscoroutinefunction(mocker.stub())
+        assert inspect.iscoroutinefunction(mocker.async_stub())
+
     def test_call(self, mocker: MockerFixture) -> None:
         stub = mocker.stub()
         stub("foo", "bar")

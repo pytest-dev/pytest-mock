@@ -1,6 +1,11 @@
 Releases
 ========
 
+UNRELEASED
+----------
+
+* `#686 <https://github.com/pytest-dev/pytest-mock/pull/686>`_: Fixed ``mocker.resetall()`` raising ``TypeError`` when a mock class is passed as an explicit patch value (#681), and stopped ``mocker.patch`` from treating a class as a mock when setting up the context-manager warning (#685).
+
 3.17.0
 ------
 

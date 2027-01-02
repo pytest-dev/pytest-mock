@@ -285,6 +285,54 @@ class TestResetAll:
         mocker.resetall()
         assert UnixFS.rm is None
 
+    def test_patch_multiple_with_mock_class(self, mocker: MockerFixture) -> None:
+        """Mock classes passed as explicit values are skipped by resetall (#681)."""
+        mocks = mocker.patch.multiple(UnixFS, rm=mocker.MagicMock, ls=mocker.DEFAULT)
+        UnixFS.ls("directory")
+
+        mocker.resetall()
+
+        assert UnixFS.rm is mocker.MagicMock
+        mocks["ls"].assert_not_called()
+
+    def test_patch_object_with_mock_class(self, mocker: MockerFixture) -> None:
+        mocker.patch.object(UnixFS, "rm", new=mocker.MagicMock)
+
+        mocker.resetall()
+
+        assert UnixFS.rm is mocker.MagicMock
+
+    def test_patch_multiple_with_custom_mock_subclass(
+        self, mocker: MockerFixture
+    ) -> None:
+        class CustomMock(MagicMock):
+            pass
+
+        mocker.patch.multiple(UnixFS, rm=CustomMock, ls=mocker.DEFAULT)
+
+        mocker.resetall()
+
+        rm: Any = UnixFS.rm
+        assert rm is CustomMock
+
+    def test_patch_class_with_reset_mock(self, mocker: MockerFixture) -> None:
+        class CustomMock:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args: object) -> None:
+                pass
+
+            def reset_mock(self) -> None:
+                raise AssertionError("reset_mock should not be called on a class")
+
+        mocker.patch.object(UnixFS, "rm", new=CustomMock)
+
+        mocker.resetall()
+
+        rm: Any = UnixFS.rm
+        assert rm is CustomMock
+
     def test_patch_multiple_new_callable(self, mocker: MockerFixture) -> None:
         mocks = mocker.patch.multiple(
             UnixFS, new_callable=mocker.MagicMock, rm=mocker.DEFAULT

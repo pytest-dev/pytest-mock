@@ -171,7 +171,7 @@ class MockerFixture:
 
     def _reset_mock(self, mock: Any, *, return_value: bool, side_effect: bool) -> None:
         # See issue #237.
-        if not hasattr(mock, "reset_mock"):
+        if inspect.isclass(mock) or not hasattr(mock, "reset_mock"):
             return
         # ``reset_mock`` is defined on ``NonCallableMock``, which is the base
         # of every mock class. Autospecced *functions* are plain functions
@@ -308,7 +308,8 @@ class MockerFixture:
             p = mock_func(*args, **kwargs)
             mocked: MockType = p.start()
             self.__mock_cache.add(mock=mocked, patch=p)
-            if hasattr(mocked, "reset_mock"):  # noqa:SIM102
+            is_mock = not inspect.isclass(mocked) and hasattr(mocked, "reset_mock")
+            if is_mock:  # noqa:SIM102
                 # check if `mocked` is actually a mock object, as depending on autospec or target
                 # parameters `mocked` can be anything
                 if hasattr(mocked, "__enter__") and warn_on_mock_enter:
